@@ -1,0 +1,17 @@
+{
+  "name": "Darts Counter",
+  "short_name": "Darts",
+  "description": "Zählt 501, 301, Cricket und Trainingsspiele. Funktioniert auch offline.",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3a2a",
+  "theme_color": "#0b3a2a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
