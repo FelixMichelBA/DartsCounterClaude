@@ -1,21 +1,80 @@
 # Darts Counter
 
-Web-App zum Zählen von Darts-Spielen auf Handy, iPad und PC. Lässt sich installieren und läuft auch offline.
-Alle Spielstände bleiben im Browser des jeweiligen Geräts.
+Web-App zum Zählen von Darts-Spielen auf Handy, iPad und PC. Sie läuft im Browser, lässt sich als App
+installieren und funktioniert nach dem ersten Laden auch offline.
 
-- **Normale Spiele:** 501 und 301 mit Double Out, Cricket; Legs und Sätze, 1 bis 4 Spieler
-- **Training:** Around the Clock, Doppel-Training, Highscore über 10 Aufnahmen
-- **Eingabe:** Summe pro Aufnahme, Rückgängig jederzeit (am PC auch Zifferntasten, Enter und Strg+Z)
-- **Statistik:** Average, Checkout-Quote, 180er und Spielverlauf pro Spieler
+**App öffnen: https://felixmichelba.github.io/DartsCounterClaude/**
+
+## Installation
+
+Ein App Store ist nicht nötig. Öffne den Link oben auf dem Gerät und folge den Schritten:
+
+| Gerät | Browser | Schritte |
+| --- | --- | --- |
+| Android | Chrome | Auf der Startseite „App installieren“ antippen. Fehlt der Knopf: Menü ⋮, dann „Zum Startbildschirm hinzufügen“ |
+| iPhone, iPad | Safari | Teilen-Symbol antippen, dann „Zum Home-Bildschirm“ |
+| PC | Chrome, Edge | Auf der Startseite „App installieren“ anklicken oder das Installieren-Symbol in der Adressleiste |
+
+Danach startet der Darts Counter über sein Icon wie jede andere App.
+
+- **Vor dem ersten Spiel installieren:** Auf iPhone und iPad kann die installierte App einen eigenen Speicher haben.
+  Spiele aus Safari sind darin dann nicht zu sehen.
+- **Updates:** Kommen automatisch, wenn die App mit Internetverbindung geöffnet wird.
+- **Deinstallieren:** Wie bei jeder anderen App. Dabei können die Spielstände verloren gehen, also vorher sichern.
+
+## Spiele
+
+| Spiel | Regeln | Eingabe |
+| --- | --- | --- |
+| 501, 301 | Double Out, Legs und Sätze | Summe pro Aufnahme |
+| Cricket | 15 bis 20 und Bull, Legs und Sätze | Getroffene Zahl antippen: Single 1×, Double 2×, Triple 3× |
+| Around the Clock | 1 bis 20, dann Bull | Geschaffte Felder pro Aufnahme |
+| Doppel-Training | D1 bis D20, dann Bull, je 3 Darts | Treffer pro Aufnahme |
+| Highscore | 10 Aufnahmen, höchste Summe gewinnt | Summe pro Aufnahme |
+
+Alle Spiele gehen mit 1 bis 4 Spielern.
+
+## Bedienung
+
+1. Spiel auf der Startseite wählen.
+2. Spieler hinzufügen oder antippen. Die Nummer zeigt die Reihenfolge.
+3. Bei 501, 301 und Cricket Legs und Sätze einstellen, dann „Spiel starten“.
+
+- **Rückgängig** nimmt die letzte Aufnahme zurück, auch noch nach dem Spielende.
+- **Überworfen** gibt es bei 501 und 301 als Taste. Zu hohe Summen erkennt die App selbst.
+- **Checkout-Vorschläge** erscheinen, sobald der Rest mit drei Darts auszumachen ist.
+- **Checkout-Quote:** Bei Doppel-Chancen fragt die App, wie viele Darts auf ein Doppel gingen. Das lässt sich vor dem
+  Spiel abschalten.
+- **Pause:** Ein laufendes Spiel bleibt gespeichert und lässt sich auf der Startseite fortsetzen.
+- **Tastatur am PC:** Zifferntasten, Enter für OK, Rücktaste zum Löschen, Strg+Z für Rückgängig.
+
+## Statistik und Daten
+
+Unter „Statistik und Spielverlauf“ stehen pro Spieler Average, Checkout-Quote, 180er, Bestwerte und alle beendeten Spiele.
+
+Alle Daten liegen nur im Browser des jeweiligen Geräts und werden nicht zwischen Geräten abgeglichen. Zum Sichern oder
+Übertragen gibt es dort „Datei sichern“ und „Datei einlesen“. Beim Einlesen bleiben vorhandene Spiele erhalten.
 
 ## Entwicklung
 
-Kein Build-Schritt, keine Abhängigkeiten.
+Reines HTML, CSS und JavaScript ohne Build-Schritt und ohne Abhängigkeiten. Für den lokalen Start wird Python 3 gebraucht,
+für die Tests Node.js.
 
 ```
+git clone https://github.com/FelixMichelBA/DartsCounterClaude.git
+cd DartsCounterClaude
 npm start   # http://localhost:8080
 npm test
 ```
 
-`js/engine.js` enthält die Regeln, `js/checkout.js` die Checkouts, `js/app.js` die Oberfläche. Neue Dateien
-auch in `sw.js` eintragen, sonst fehlen sie offline. Schrift: Barlow (SIL Open Font License, siehe `fonts/LICENSE`).
+| Datei | Inhalt |
+| --- | --- |
+| `js/engine.js` | Spielregeln und Statistik |
+| `js/checkout.js` | Checkouts und mögliche Aufnahmen |
+| `js/app.js` | Oberfläche und Eingabe |
+| `js/store.js` | Speichern und Sicherung |
+| `sw.js` | Offline-Betrieb; neue Dateien hier eintragen, sonst fehlen sie offline |
+
+GitHub Pages veröffentlicht den Branch `claude/project-thread-fpqveg`. Jeder Push dorthin geht direkt online.
+
+Schrift: Barlow, SIL Open Font License, siehe [fonts/LICENSE](fonts/LICENSE).
