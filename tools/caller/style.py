@@ -34,7 +34,7 @@ def longest_vowel(a,f,where='last',floor=.45):
         if not o and s is not None: runs.append((s,i)); s=None
     runs=[r for r in runs if r[1]-r[0]>=8] or runs
     return runs[-1] if where=='last' else max(runs,key=lambda r:r[1]-r[0])
-def shape(a,pitch=1.0,stretch=1.0,hold=None,arc=0.,fall=0.,effort=0.,rasp=0.,clean=False,hold_at=None):
+def shape(a,pitch=1.0,stretch=1.0,hold=None,arc=0.,fall=0.,effort=0.,rasp=0.,clean=False,hold_at=None,flow=False):
     """hold: zusätzliche Sekunden auf dem Vokal; arc/fall: Tonhöhenbogen in Halbtönen."""
     f,sp,ap=world(a)
     if clean:  # Knacken nach dem letzten stimmhaften Laut abschneiden
@@ -42,9 +42,14 @@ def shape(a,pitch=1.0,stretch=1.0,hold=None,arc=0.,fall=0.,effort=0.,rasp=0.,cle
     N=len(f); w=np.full(N,stretch)
     if hold:
         s,e=longest_vowel(a,f,'max'); m=s+int((e-s)*.25); q=s+int((e-s)*.75); q=max(q,m+2)
-        if hold_at:  # Anteile am ganzen stimmhaften Bereich
+        if hold_at=='ty':  # Vokal vor dem letzten t, etwa in eighty: Ende des vorletzten stimmhaften Abschnitts
+            v=np.flatnonzero(f>0); cut=v[np.flatnonzero(np.diff(v)>1)]; m,q=int(cut[-1])-18,int(cut[-1])-6
+        elif hold_at:  # Anteile am ganzen stimmhaften Bereich
             v=np.flatnonzero(f>0); m,q=(int(v[0]+(v[-1]-v[0])*x) for x in hold_at)
         w[m:q]+=hold*1000/HOP/(q-m)
+    if flow:  # leise Stellen im Inneren raffen, damit keine Wortpause entsteht
+        n=int(SR*HOP/1000); e=np.array([np.sqrt(np.mean(a[i*n:i*n+n]**2)+1e-12) for i in range(N)]); e=np.nan_to_num(e); on=np.flatnonzero(e>.12*e.max())
+        low=(e<=.12*e.max()); low[:on[0]]=low[on[-1]:]=False; w[low]*=.45
     pos=np.concatenate([[0],np.cumsum(w)]); M=int(pos[-1])
     src=np.interp(np.arange(M),pos,np.arange(N+1)).clip(0,N-1); i=src.astype(int); j=np.minimum(i+1,N-1); r=(src-i)[:,None]
     sp2=np.exp((1-r)*np.log(sp[i]+1e-16)+r*np.log(sp[j]+1e-16)); ap2=(1-r)*ap[i]+r*ap[j]
@@ -53,6 +58,9 @@ def shape(a,pitch=1.0,stretch=1.0,hold=None,arc=0.,fall=0.,effort=0.,rasp=0.,cle
     rng=np.random.default_rng(3)
     jit=lfilter([.06],[1,-.94],rng.standard_normal(M))*.12*(1+2*rasp)
     vib=.18*np.sin(2*np.pi*5.2*np.arange(M)*HOP/1000)*(1 if hold else 0)
+    if flow:  # ein einziger Melodiebogen über alles, von der eigenen Betonung bleibt nur ein Rest
+        v=f2>0; base=np.median(f2[v]); semi=semi+np.interp(x,[0,.15,.62,.8,1],[-1,.5,2,1,-3])
+        f2=np.where(v,base*(np.where(v,f2,base)/base).clip(.6,1.6)**.25,0)
     f2=np.where(f2>0,f2*pitch*2**((semi+jit+vib)/12),0)
     fr=np.linspace(0,SR/2,sp.shape[1])
     if effort: sp2=sp2*(10**(effort*np.interp(fr,[0,300,900,2600,3800,7000,12000],[-4,-2,1.5,6,5,1,-1])/10))
@@ -83,10 +91,3 @@ def join(*p):
     out=[]
     for q in p: out.append(np.zeros(int(q*SR)) if isinstance(q,(int,float)) else q)
     return np.concatenate(out)
-def tight(y,start=False,end=False,floor=.1):
-    """Schneidet leise Ränder ab, damit zwei Teile ohne Pause aneinanderpassen."""
-    n=120; e=np.sqrt([np.mean(y[i:i+n]**2) for i in range(0,len(y)-n,n)]); on=np.flatnonzero(e>floor*e.max())
-    y=y[on[0]*n if start else 0:(on[-1]+1)*n if end else len(y)].copy(); f=np.linspace(0,1,n)
-    if start: y[:n]*=f
-    if end: y[-n:]*=f[::-1]
-    return y
