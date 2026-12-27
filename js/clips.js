@@ -21,11 +21,16 @@ export function loadClips() {
   loading ??= (async () => {
     try {
       const get = async (name) => {
-        const res = await fetch(new URL(`../audio/${name}`, import.meta.url));
+        const url = new URL(`../audio/${name}`, import.meta.url);
+        const res = await fetch(url);
         if (!res.ok) throw new Error(`${name}: ${res.status}`);
-        return res;
+        // Hier statt in sw.js: Ein abgebrochener Download soll nicht die Installation der App verhindern.
+        globalThis.caches?.open('darts-counter').then((c) => c.put(url, res.clone())).catch(() => {});
+        return res.clone();
       };
       const [json, bin] = await Promise.all([get('caller.json').then((r) => r.json()), get('caller.bin').then((r) => r.arrayBuffer())]);
+      // Nach einem Update können kurz Dateien verschiedener Fassungen zusammentreffen.
+      if (Object.values(json).reduce((sum, [, length]) => sum + length, 0) !== bin.byteLength) throw new Error('Aufnahmen passen nicht zusammen');
       index = json;
       data = bin;
       return true;

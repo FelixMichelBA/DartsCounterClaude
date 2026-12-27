@@ -86,7 +86,7 @@ npm test
 | `js/clips.js`, `audio/` | Aufgenommene englische Ansagen und ihr Abspielen |
 | `tools/caller/` | Erzeugt die Aufnahmen, siehe unten |
 | `js/store.js` | Speichern und Sicherung |
-| `sw.js` | Offline-Betrieb; neue Dateien hier eintragen, sonst fehlen sie offline |
+| `sw.js` | Offline-Betrieb; neue Dateien hier eintragen, sonst fehlen sie offline (`audio/` speichert `js/clips.js`) |
 
 GitHub Pages veröffentlicht den Branch `claude/project-thread-fpqveg`. Jeder Push dorthin geht direkt online.
 
