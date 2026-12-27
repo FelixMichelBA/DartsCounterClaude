@@ -50,7 +50,9 @@ Alle Spiele gehen mit 1 bis 4 Spielern.
   Spiel abschalten.
 - **Caller:** Sagt „Game on“ und wer zuerst wirft, die geworfenen Punkte, den Rest zum Checkout und wer Leg, Satz oder
   Spiel gewinnt. Vor dem Spiel gibt es Englisch, Deutsch oder Aus, im Spiel schaltet ihn das Lautsprecher-Symbol oben
-  rechts. Er nutzt die Stimmen des Geräts. Fehlt eine passende Stimme, spricht er die andere Sprache.
+  rechts. Englisch ist eine eigene, künstlich erzeugte Stimme im Stil eines Arena-Callers und klingt überall gleich. Sie
+  kennt rund 350 Vornamen, alle anderen nennt sie „Player one“, „Player two“ und so weiter. Deutsch nutzt die Stimme
+  des Geräts.
 - **Pause:** Ein laufendes Spiel bleibt gespeichert und lässt sich auf der Startseite fortsetzen.
 - **Tastatur am PC:** Zifferntasten, Enter für OK, Rücktaste zum Löschen, Strg+Z für Rückgängig.
   Fragen nach Darts und Doppeln gehen auch mit Zifferntasten: beim Checkout erst die gebrauchten Darts, dann die Darts
@@ -81,9 +83,25 @@ npm test
 | `js/checkout.js` | Checkouts und mögliche Aufnahmen |
 | `js/app.js` | Oberfläche und Eingabe |
 | `js/caller.js` | Texte und Sprachausgabe des Callers |
+| `js/clips.js`, `audio/` | Aufgenommene englische Ansagen und ihr Abspielen |
+| `tools/caller/` | Erzeugt die Aufnahmen, siehe unten |
 | `js/store.js` | Speichern und Sicherung |
 | `sw.js` | Offline-Betrieb; neue Dateien hier eintragen, sonst fehlen sie offline |
 
 GitHub Pages veröffentlicht den Branch `claude/project-thread-fpqveg`. Jeder Push dorthin geht direkt online.
+
+### Caller-Stimme neu erzeugen
+
+Die Stimme ist eine Mischung aus synthetischen Stimmen des Modells [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+(Apache 2.0), kein Nachbau einer echten Person. `names.txt` enthält die Vornamen. Gebraucht werden ffmpeg, Python mit
+`kokoro-onnx`, `pyworld`, `scipy`, `soundfile` und `setuptools<75` sowie `kokoro-v1.0.onnx` und `voices-v1.0.bin` von
+[kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0).
+
+```
+cd tools/caller
+export KOKORO_DIR=/pfad/zum/modell
+for i in 0 1 2 3; do python gen.py $i out & done; wait   # vorhandene Aufnahmen werden übersprungen
+python pack.py out
+```
 
 Schrift: Barlow, SIL Open Font License, siehe [fonts/LICENSE](fonts/LICENSE).

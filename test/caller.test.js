@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startCall, visitCall } from '../js/caller.js';
+import { readFileSync } from 'node:fs';
+import { startCall, visitCall, clipName } from '../js/caller.js';
 import { createGame, addVisit, replay } from '../js/engine.js';
+import { isPossibleVisit } from '../js/checkout.js';
 
 const A = { id: 'a', name: 'Anna' };
 const B = { id: 'b', name: 'Ben' };
@@ -53,4 +55,42 @@ test('Trainingsspiele', () => {
   assert.deepEqual(call(after(c, { count: 0 }), 'de'), ['Kein Treffer.']);
   for (let i = 0; i < 7; i++) c = after(c, { count: 3 });
   assert.deepEqual(call(c, 'de'), ['3 Treffer.', 'Geschafft!']);
+});
+
+test('Aufnahmen: jeder Baustein ist vorhanden', () => {
+  const index = JSON.parse(readFileSync(new URL('../audio/caller.json', import.meta.url)));
+  const size = readFileSync(new URL('../audio/caller.bin', import.meta.url)).length;
+  const has = (key) => Object.hasOwn(index, key);
+  assert.equal(Object.values(index).reduce((sum, [, length]) => sum + length, 0), size);
+  const name = (p) => clipName(p.name, p.id === 'a' ? 0 : 1, has);
+  const check = (game) => {
+    const state = replay(game);
+    const keys = [...startCall(game, state, 'clips', name), ...(game.visits.length ? visitCall(game, state, 'clips', name) : [])].flat();
+    for (const key of keys) assert.ok(has(key), key);
+    return keys;
+  };
+  for (const players of [[A], [A, { id: 'b', name: 'Xaverl99' }]]) {
+    for (let score = 0; score <= 180; score++) {
+      if (!isPossibleVisit(score)) continue;
+      check(after(createGame('x01', players, { start: 501 }), s(score)));
+      check(after(createGame('highscore', players), s(score)));
+    }
+    for (let rest = 2; rest <= 170; rest++) check({ ...createGame('x01', players), config: { start: rest, legs: 1, sets: 1 } , visits: Array.from(players, () => s(0)) });
+    for (let n = 0; n <= 9; n++) check(after(createGame('cricket', players), { hits: { 20: n } }));
+    for (let n = 0; n <= 3; n++) check(after(createGame('clock', players), { count: n }));
+    let g = createGame('x01', players, { start: 40, legs: 15, sets: 3 });
+    for (let i = 0; i < 100 && !replay(g).finished; i++) { g = after(g, s(40, { darts: 1 })); check(g); }
+    g = createGame('x01', players, { start: 40, legs: 1, sets: 15 });
+    for (let i = 0; i < 100 && !replay(g).finished; i++) { g = after(g, s(40, { darts: 1 })); check(g); }
+    let h = createGame('highscore', players);
+    for (let i = 0; i < 10 * players.length; i++) h = after(h, s(i ? 60 : 100));
+    check(h);
+  }
+});
+
+test('Aufnahmen: Namen', () => {
+  const has = (key) => ['N:felix', 'N:jürgen'].includes(key);
+  assert.equal(clipName(' Felix ', 0, has), 'felix');
+  assert.equal(clipName('Jürgen M.', 1, has), 'jürgen');
+  assert.equal(clipName('Dartgott', 1, has), 'player2');
 });

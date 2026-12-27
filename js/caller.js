@@ -1,7 +1,10 @@
 // Der Caller: Texte der Ansagen und ihre Ausgabe über die Sprachausgabe des Geräts.
 
+// Englisch kommt aus aufgenommenen Bausteinen (audio/, siehe tools/caller), Deutsch vom Gerät.
+
 import { MODES } from './engine.js';
 import { checkoutOptions } from './checkout.js';
+import * as clips from './clips.js';
 
 export const CALLER_LANGS = { en: 'Englisch', de: 'Deutsch' };
 
@@ -12,9 +15,31 @@ const ordinal = (n) => {
 // Ausgeschrieben, weil amerikanische Stimmen das „and“ sonst weglassen.
 const enNumber = (n) => (n < 100 ? String(n) : `one hundred${n > 100 ? ` and ${n - 100}` : ''}`);
 
+const MAX_ORDINAL = 29; // so viele Legs und Sätze sind aufgenommen
+const nth = (n) => (n > MAX_ORDINAL ? 0 : n);
+const win = (name) => (name ? [`N:${name}`] : []);
+
 // name ist null, wenn nur eine Person spielt.
 const TEXT = {
+  // Bausteine der Aufnahmen; ein Satz ist hier eine Liste von Schlüsseln. name ist der Schlüssel aus clipName.
+  clips: {
+    gameOn: ['gameon'],
+    first: (name) => [`t:${name}`],
+    leg: (leg, set) => [...(set ? [`S:${nth(set)}`] : []), `l:${nth(leg)}`],
+    score: (n) => [`s:${n}`],
+    bust: ['s:0'],
+    require: (name, n) => [...(name ? [`a:${name}`] : []), `r:${n}`],
+    points: (n) => [`s:${n}`],
+    marks: (n) => [n ? `m:${n}` : 's:0'],
+    hits: (n) => [`h:${n}`],
+    legWon: (name, leg) => [`wl:${nth(leg)}`, ...win(name)],
+    setWon: (name, set) => [`ws:${nth(set)}`, ...win(name)],
+    matchWon: (name) => (name ? ['match', `N:${name}`] : ['gameshot']),
+    trainingWon: (name) => (name ? ['winner', `N:${name}`] : ['welldone']),
+    draw: ['draw'],
+  },
   en: {
+    gameOn: 'Game on!',
     first: (name) => `${name} to throw first.`,
     leg: (leg, set) => (set ? `${ordinal(set)} set, ${ordinal(leg)} leg.` : `${ordinal(leg)} leg.`),
     score: (n) => (n ? `${enNumber(n)}!` : 'No score.'),
@@ -31,6 +56,7 @@ const TEXT = {
   },
   // „Legg“ statt „Leg“, sonst lesen deutsche Stimmen es wie in „leg das hin“.
   de: {
+    gameOn: 'Game on!',
     first: (name) => `${name} wirft zuerst.`,
     leg: (leg, set) => (set ? `Satz ${set}, Legg ${leg}.` : `Legg ${leg}.`),
     score: (n) => (n ? `${n}!` : 'Keine Punkte.'),
@@ -57,7 +83,7 @@ export function startCall(game, state, lang, nameOf = (p) => p.name) {
   const calls = [];
   if (!MODES[game.mode].training && (legs > 1 || sets > 1)) calls.push(text.leg(state.leg, sets > 1 ? state.set : 0));
   if (name) calls.push(text.first(name));
-  return [...calls, 'Game on!'];
+  return [...calls, text.gameOn];
 }
 
 /** Ansage zur letzten Aufnahme, als Liste von Sätzen. */
@@ -96,7 +122,8 @@ export function visitCall(game, state, lang, nameOf = (p) => p.name) {
 /* ---------- Sprachausgabe ---------- */
 
 const synth = globalThis.speechSynthesis;
-export const callerSupported = Boolean(synth && globalThis.SpeechSynthesisUtterance);
+const synthSupported = Boolean(synth && globalThis.SpeechSynthesisUtterance);
+export const callerSupported = synthSupported || clips.supported;
 synth?.getVoices(); // stößt in manchen Browsern erst das Laden der Stimmen an
 
 const REGION = { en: 'en-gb', de: 'de-de' };
@@ -113,24 +140,31 @@ function findVoice(lang) {
 
 /** Sprache, die das Gerät wirklich sprechen kann. Ohne passende Stimme wird die andere genommen. */
 export function spokenLang(lang) {
-  if (!callerSupported || findVoice(lang)) return lang;
+  if (!synthSupported || findVoice(lang)) return lang;
   const other = lang === 'en' ? 'de' : 'en';
   return findVoice(other) ? other : lang;
+}
+
+/** Wie die Aufnahmen eine Person nennen: beim Vornamen, wenn er aufgenommen ist, sonst „Player one“ und so weiter. */
+export function clipName(name, index, has = clips.has) {
+  const full = name.trim().normalize('NFC').toLowerCase();
+  return [full, full.split(/[\s.,_-]+/)[0]].find((n) => has(`N:${n}`)) ?? `player${index + 1}`;
 }
 
 let speaking = []; // Referenz halten, sonst brechen manche Browser mitten im Satz ab
 let timer;
 
 export function silence() {
+  clips.stop();
   clearTimeout(timer);
-  if (callerSupported && (synth.speaking || synth.pending)) synth.cancel();
+  if (synthSupported && (synth.speaking || synth.pending)) synth.cancel();
 }
 
 /** Spricht die Sätze. Eine noch laufende Ansage wird abgebrochen. */
 export function speak(calls, lang) {
-  if (!callerSupported) return;
-  const busy = synth.speaking || synth.pending;
+  const busy = synthSupported && (synth.speaking || synth.pending);
   silence();
+  if (!synthSupported) return;
   const voice = findVoice(lang);
   speaking = calls.map((call) => {
     const u = new SpeechSynthesisUtterance(call);

@@ -5,7 +5,8 @@ import {
 } from './engine.js';
 import { load, save, exportData, importData } from './store.js';
 import { boardSvg } from './board.js';
-import { CALLER_LANGS, callerSupported, spokenLang, startCall, visitCall, speak, silence } from './caller.js';
+import { CALLER_LANGS, callerSupported, spokenLang, clipName, startCall, visitCall, speak, silence } from './caller.js';
+import * as clips from './clips.js';
 
 const db = load();
 const root = document.getElementById('app');
@@ -61,9 +62,25 @@ const callerOn = () => callerSupported && !db.prefs.callerOff;
 /** Spricht die Ansage zum aktuellen Stand; build ist startCall oder visitCall. */
 function announce(build, state = replay(db.active)) {
   if (!callerOn()) return;
-  const lang = spokenLang(callerLang());
-  speak(build(db.active, state, lang, playerName), lang);
+  const game = db.active;
+  const device = () => {
+    const lang = spokenLang(callerLang());
+    speak(build(game, state, lang, playerName), lang);
+  };
+  if (callerLang() !== 'en') { device(); return; }
+  silence();
+  const name = (p) => clipName(playerName(p), game.players.findIndex((x) => x.id === p.id));
+  const record = async () => {
+    // Direkt nach dem Öffnen laden die Aufnahmen noch; lange warten soll die Ansage darauf nicht.
+    const wait = new Promise((resolve) => { setTimeout(resolve, 1500, false); });
+    if (!clips.ready() && !await Promise.race([clips.loadClips(), wait])) return false;
+    return db.active === game ? clips.play(build(game, state, 'clips', name).flat()) : true;
+  };
+  record().then((ok) => { if (!ok && db.active === game) device(); });
 }
+
+/** Lädt die englischen Aufnahmen, sobald sie gebraucht werden könnten. */
+const prepareCaller = () => (callerOn() && callerLang() === 'en' ? clips.loadClips() : Promise.resolve(false));
 
 function callerChoice() {
   if (!callerSupported) return '';
@@ -478,19 +495,26 @@ const ACTIONS = {
     if (order) startGame(mode, order, config);
   },
   done: () => { db.active = null; persist(); location.hash = '#/'; },
-  caller(v) {
+  async caller(v) {
     db.prefs.callerOff = v === 'off';
     if (v !== 'off') db.prefs.caller = v;
     persist();
     render();
     if (v === 'off') { silence(); return; }
+    if (v === 'en') {
+      clips.unlock();
+      if (await clips.loadClips()) {
+        if (callerOn() && callerLang() === 'en') { silence(); clips.play(['gameon']); } // Hörprobe
+        return;
+      }
+    }
     const lang = spokenLang(v);
     if (lang !== v) toast(`Auf diesem Gerät fehlt eine Stimme für ${CALLER_LANGS[v]}. Der Caller spricht ${CALLER_LANGS[lang]}.`);
-    speak(['Game on!'], lang); // Hörprobe
+    speak(['Game on!'], lang);
   },
   'caller-toggle'() {
     db.prefs.callerOff = callerOn();
-    if (db.prefs.callerOff) silence();
+    if (db.prefs.callerOff) silence(); else prepareCaller();
     persist();
     render();
   },
@@ -674,5 +698,11 @@ document.addEventListener('visibilitychange', updateWakeLock);
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (root.querySelector('.home')) render(); });
 addEventListener('appinstalled', () => { installPrompt = null; render(); });
 
+// Browser geben den Ton erst nach einer Eingabe frei, iOS nach jeder Unterbrechung erneut.
+for (const type of ['pointerup', 'keydown']) {
+  document.addEventListener(type, () => { if (callerOn() && callerLang() === 'en') clips.unlock(); }, { capture: true, passive: true });
+}
+
 render();
+prepareCaller();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
