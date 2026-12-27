@@ -38,7 +38,10 @@ Alle Spiele gehen mit 1 bis 4 Spielern.
 
 1. Spiel auf der Startseite wählen.
 2. Spieler hinzufügen oder antippen. Die Nummer zeigt die Reihenfolge.
-3. Bei 501, 301 und Cricket Legs und Sätze einstellen, dann „Spiel starten“.
+3. Bei 501, 301 und Cricket Legs und Sätze einstellen. Ab zwei Spielern dort auch wählen, wer beginnt: Ausbullen,
+   Münzwurf oder selbst setzen.
+4. „Spiel starten“. Der Anwurf wechselt mit jedem Leg. Bei „Nochmal spielen“ wird neu ausgebullt oder geworfen, beim
+   Setzen beginnt der Nächste.
 
 - **Rückgängig** nimmt die letzte Aufnahme zurück, auch noch nach dem Spielende.
 - **Überworfen** gibt es bei 501 und 301 als Taste. Zu hohe Summen erkennt die App selbst.

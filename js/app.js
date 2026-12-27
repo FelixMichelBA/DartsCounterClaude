@@ -113,12 +113,18 @@ function homeView() {
     </div></main>`;
 }
 
+const START_BY = {
+  bull: { label: 'Ausbullen', hint: 'Jeder wirft vor dem Spiel einen Dart aufs Bull. Wer am nächsten dran ist, beginnt.' },
+  coin: { label: 'Münzwurf', hint: 'Der Zufall entscheidet, wer beginnt.' },
+  set: { label: 'Selbst setzen', hint: 'Tippe an, wer zuerst wirft.' },
+};
+
 function setupView(kind) {
   const mode = kind === '501' || kind === '301' ? 'x01' : kind;
   if (!MODES[mode] || kind === 'x01') return homeView();
   if (setup?.kind !== kind) {
     const known = (db.prefs.selected ?? []).filter((id) => db.players.some((p) => p.id === id));
-    setup = { kind, mode, selected: known, legs: db.prefs.legs ?? 1, sets: db.prefs.sets ?? 1, trackDoubles: db.prefs.trackDoubles ?? true };
+    setup = { kind, mode, selected: known, legs: db.prefs.legs ?? 1, sets: db.prefs.sets ?? 1, trackDoubles: db.prefs.trackDoubles ?? true, startBy: db.prefs.startBy ?? 'bull', starter: null };
   }
   const title = mode === 'x01' ? kind : MODES[mode].name;
   const chips = db.players.map((p) => {
@@ -129,6 +135,13 @@ function setupView(kind) {
     <button data-a="step" data-v="${key}:-1" aria-label="${label} weniger" ${setup[key] <= 1 ? 'disabled' : ''}>−</button>
     <output>${setup[key]}</output>
     <button data-a="step" data-v="${key}:1" aria-label="${label} mehr" ${setup[key] >= 15 ? 'disabled' : ''}>+</button></div>`;
+  const chosen = setup.selected.map((id) => db.players.find((p) => p.id === id));
+  if (!setup.selected.includes(setup.starter)) setup.starter = setup.selected[0];
+  const option = (action, value, label, on) => `<button class="chip" data-a="${action}" data-v="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const starter = MODES[mode].training || chosen.length < 2 ? '' : `<section><h2>Wer beginnt?</h2>
+      <div class="chips">${Object.entries(START_BY).map(([key, { label }]) => option('start-by', key, label, setup.startBy === key)).join('')}</div>
+      <p class="hint">${START_BY[setup.startBy].hint}</p>
+      ${setup.startBy === 'set' ? `<div class="chips">${chosen.map((p) => option('starter', p.id, p.name, setup.starter === p.id)).join('')}</div>` : ''}</section>`;
   return page(title, `
     <section><h2>Wer spielt?</h2>
       <p class="hint">Bis zu ${MAX_PLAYERS} Spieler. Die Nummer zeigt die Reihenfolge.</p>
@@ -137,6 +150,7 @@ function setupView(kind) {
     </section>
     ${MODES[mode].training ? '' : `<section><h2>Spiellänge</h2>
       ${stepper('legs', 'Legs zum Satzgewinn')}${stepper('sets', 'Sätze zum Sieg')}</section>`}
+    ${starter}
     ${mode === 'x01' ? `<label class="check"><input type="checkbox" data-change="track" ${setup.trackDoubles ? 'checked' : ''}>
       <span>Checkout-Quote erfassen<small>Fragt bei Doppel-Chancen kurz nach, wie viele Darts auf ein Doppel gingen.</small></span></label>` : ''}
     ${callerChoice()}
@@ -414,6 +428,24 @@ function typeDigit(d) {
   render();
 }
 
+/** Klärt den Anwurf. Liefert die Spieler mit dem ersten Werfer vorn oder null bei Abbruch. */
+async function decideStarter(players, startBy) {
+  let first = 0;
+  if (startBy === 'bull') {
+    const answer = await ask('Ausbullen', `<p>Jeder wirft einen Dart aufs Bull. Wer war am nächsten dran?</p>
+      <div class="names">${players.map((p, i) => choice(String(i + 1), `<b>${i + 1}</b><span>${esc(playerName(p))}</span>`, 'pick')).join('')}</div>
+      <p class="hint">Bei Gleichstand noch einmal werfen.</p><div class="row">${choice('', 'Zurück', 'quiet')}</div>`);
+    if (!answer) return null;
+    first = Number(answer) - 1;
+  } else if (startBy === 'coin') {
+    first = Math.floor(Math.random() * players.length);
+    const name = esc(playerName(players[first]));
+    if (!await ask('Münzwurf', `<div class="coin" aria-hidden="true">${esc([...playerName(players[first])][0].toUpperCase())}</div>
+      <p class="winner">${name} beginnt!</p><div class="row">${choice('yes', 'Spiel starten', 'primary')}</div>`)) return null;
+  }
+  return [...players.slice(first), ...players.slice(0, first)];
+}
+
 function startGame(mode, players, config) {
   input = ''; hits = {};
   db.active = createGame(mode, players, config);
@@ -438,9 +470,12 @@ const ACTIONS = {
     render();
   },
   'cricket-ok': () => commit({ hits }),
-  rematch() {
+  async rematch() {
     const { mode, players, config } = db.active;
-    startGame(mode, [...players.slice(1), players[0]], config); // Anwurf wechselt
+    const again = players.length > 1 && ['bull', 'coin'].includes(config.startBy);
+    // Selbst gesetzt: Der Anwurf wechselt zum Nächsten.
+    const order = again ? await decideStarter(players, config.startBy) : [...players.slice(1), players[0]];
+    if (order) startGame(mode, order, config);
   },
   done: () => { db.active = null; persist(); location.hash = '#/'; },
   caller(v) {
@@ -470,6 +505,8 @@ const ACTIONS = {
     else toast(`Höchstens ${MAX_PLAYERS} Spieler.`);
     render();
   },
+  'start-by': (v) => { setup.startBy = v; render(); },
+  starter: (id) => { setup.starter = id; render(); },
   step(v) {
     const [key, by] = v.split(':');
     setup[key] = Math.min(15, Math.max(1, setup[key] + Number(by)));
@@ -478,11 +515,18 @@ const ACTIONS = {
   async start() {
     if (db.active && !db.active.finishedAt
       && !await confirmDialog('Neues Spiel starten?', 'Es läuft noch ein Spiel. Es wird dabei verworfen.', 'Neu starten')) return;
-    const { mode, kind, selected, legs, sets, trackDoubles } = setup;
-    Object.assign(db.prefs, { selected, legs, sets, trackDoubles });
-    const players = selected.map((id) => db.players.find((p) => p.id === id));
+    const { mode, kind, selected, legs, sets, trackDoubles, startBy, starter } = setup;
+    Object.assign(db.prefs, { selected, legs, sets, trackDoubles, startBy });
+    let players = selected.map((id) => db.players.find((p) => p.id === id));
+    const match = !MODES[mode].training && players.length > 1;
+    if (match) {
+      const first = startBy === 'set' ? selected.indexOf(starter) : 0;
+      players = await decideStarter([...players.slice(first), ...players.slice(0, first)], startBy);
+      if (!players) return;
+    }
+    const config = { legs, sets, ...(match && { startBy }) };
     setup = null;
-    startGame(mode, players, mode === 'x01' ? { start: Number(kind), legs, sets, trackDoubles } : { legs, sets });
+    startGame(mode, players, mode === 'x01' ? { ...config, start: Number(kind), trackDoubles } : config);
   },
   async 'delete-game'(id) {
     if (!await confirmDialog('Spiel löschen?', 'Es verschwindet auch aus der Statistik.', 'Löschen')) return;
