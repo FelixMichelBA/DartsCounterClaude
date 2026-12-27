@@ -5,7 +5,7 @@ import {
 } from './engine.js';
 import { load, save, exportData, importData } from './store.js';
 import { boardSvg } from './board.js';
-import { CALLER_LANGS, callerSupported, spokenLang, clipName, startCall, visitCall, speak, silence } from './caller.js';
+import { CALLERS, callerSupported, synthSupported, spokenLang, clipName, startCall, visitCall, speak, silence } from './caller.js';
 import * as clips from './clips.js';
 
 const db = load();
@@ -56,18 +56,20 @@ const confirmDialog = async (title, text, yes) => (await ask(title,
 
 /* ---------- Caller ---------- */
 
-const callerLang = () => (db.prefs.caller in CALLER_LANGS ? db.prefs.caller : 'en');
+// Früher gespeichertes „en“ meinte die Aufnahmen und fällt deshalb auf arena zurück.
+const callerKind = () => (synthSupported && Object.hasOwn(CALLERS, db.prefs.caller ?? '') ? db.prefs.caller : 'arena');
 const callerOn = () => callerSupported && !db.prefs.callerOff;
+const arenaOn = () => callerOn() && callerKind() === 'arena';
 
 /** Spricht die Ansage zum aktuellen Stand; build ist startCall oder visitCall. */
 function announce(build, state = replay(db.active)) {
   if (!callerOn()) return;
   const game = db.active;
   const device = () => {
-    const lang = spokenLang(callerLang());
+    const lang = spokenLang(CALLERS[callerKind()].lang);
     speak(build(game, state, lang, playerName), lang);
   };
-  if (callerLang() !== 'en') { device(); return; }
+  if (!arenaOn()) { device(); return; }
   silence();
   const name = (p) => clipName(playerName(p), game.players.findIndex((x) => x.id === p.id));
   const record = async () => {
@@ -79,15 +81,17 @@ function announce(build, state = replay(db.active)) {
   record().then((ok) => { if (!ok && db.active === game) device(); });
 }
 
-/** Lädt die englischen Aufnahmen, sobald sie gebraucht werden könnten. */
-const prepareCaller = () => (callerOn() && callerLang() === 'en' ? clips.loadClips() : Promise.resolve(false));
+/** Lädt die Aufnahmen, sobald sie gebraucht werden könnten. */
+const prepareCaller = () => (arenaOn() ? clips.loadClips() : Promise.resolve(false));
 
 function callerChoice() {
   if (!callerSupported) return '';
   const chip = (value, label, on) => `<button class="chip" data-a="caller" data-v="${value}" aria-pressed="${on}">${label}</button>`;
   return `<section><h2>Caller</h2>
     <p class="hint">Sagt Punkte, Rest zum Checkout und Gewinner an.</p>
-    <div class="chips">${chip('off', 'Aus', !callerOn())}${Object.entries(CALLER_LANGS).map(([lang, label]) => chip(lang, label, callerOn() && lang === callerLang())).join('')}</div></section>`;
+    <div class="chips">${chip('off', 'Aus', !callerOn())}${Object.entries(CALLERS).filter(([kind]) => kind === 'arena' || synthSupported)
+      .map(([kind, { label }]) => chip(kind, label, callerOn() && kind === callerKind())).join('')}</div>
+    <p class="hint">Arena ist die eigene Caller-Stimme auf Englisch, System nutzt die Stimmen deines Geräts.</p></section>`;
 }
 
 const callerToggle = () => (callerSupported ? `<button class="quiet sound" data-a="caller-toggle" aria-pressed="${callerOn()}" aria-label="Caller" title="Caller ${callerOn() ? 'ausschalten' : 'einschalten'}">
@@ -501,15 +505,21 @@ const ACTIONS = {
     persist();
     render();
     if (v === 'off') { silence(); return; }
-    if (v === 'en') {
+    if (v === 'arena') {
       clips.unlock();
       if (await clips.loadClips()) {
-        if (callerOn() && callerLang() === 'en') { silence(); clips.play(['gameon']); } // Hörprobe
+        if (arenaOn()) { silence(); clips.play(['gameon']); } // Hörprobe
         return;
       }
+      if (!arenaOn()) return; // inzwischen umgeschaltet
+      toast('Die Arena-Stimme ließ sich nicht laden. Bis dahin spricht die Systemstimme.');
     }
-    const lang = spokenLang(v);
-    if (lang !== v) toast(`Auf diesem Gerät fehlt eine Stimme für ${CALLER_LANGS[v]}. Der Caller spricht ${CALLER_LANGS[lang]}.`);
+    const wanted = CALLERS[v].lang;
+    const lang = spokenLang(wanted);
+    if (v !== 'arena' && lang !== wanted) {
+      toast(lang === 'de' ? 'Auf diesem Gerät fehlt eine englische Stimme. Der Caller spricht Deutsch.'
+        : 'Auf diesem Gerät fehlt eine deutsche Stimme. Der Caller spricht Englisch.');
+    }
     speak(['Game on!'], lang);
   },
   'caller-toggle'() {
@@ -700,7 +710,7 @@ addEventListener('appinstalled', () => { installPrompt = null; render(); });
 
 // Browser geben den Ton erst nach einer Eingabe frei, iOS nach jeder Unterbrechung erneut.
 for (const type of ['pointerup', 'keydown']) {
-  document.addEventListener(type, () => { if (callerOn() && callerLang() === 'en') clips.unlock(); }, { capture: true, passive: true });
+  document.addEventListener(type, () => { if (arenaOn()) clips.unlock(); }, { capture: true, passive: true });
 }
 
 render();

@@ -49,10 +49,12 @@ Alle Spiele gehen mit 1 bis 4 Spielern.
 - **Checkout-Quote:** Bei Doppel-Chancen fragt die App, wie viele Darts auf ein Doppel gingen. Das lässt sich vor dem
   Spiel abschalten.
 - **Caller:** Sagt „Game on“ und wer zuerst wirft, die geworfenen Punkte, den Rest zum Checkout und wer Leg, Satz oder
-  Spiel gewinnt. Vor dem Spiel gibt es Englisch, Deutsch oder Aus, im Spiel schaltet ihn das Lautsprecher-Symbol oben
-  rechts. Englisch ist eine eigene, künstlich erzeugte Stimme im Stil eines Arena-Callers und klingt überall gleich. Sie
-  kennt rund 350 Vornamen, alle anderen nennt sie „Player one“, „Player two“ und so weiter. Deutsch nutzt die Stimme
-  des Geräts.
+  Spiel gewinnt. Vor dem Spiel lässt sich die Stimme wählen, im Spiel schaltet ihn das Lautsprecher-Symbol oben rechts
+  aus und ein.
+  - **Arena:** Eigene, künstlich erzeugte englische Stimme, klingt überall gleich. Sie kennt rund 350 Vornamen, alle
+    anderen nennt sie „Player one“, „Player two“ und so weiter.
+  - **System Englisch, System Deutsch:** Stimmen des Geräts, sprechen jeden Namen. Fehlt eine Sprache auf dem Gerät,
+    spricht der Caller die andere.
 - **Pause:** Ein laufendes Spiel bleibt gespeichert und lässt sich auf der Startseite fortsetzen.
 - **Tastatur am PC:** Zifferntasten, Enter für OK, Rücktaste zum Löschen, Strg+Z für Rückgängig.
   Fragen nach Darts und Doppeln gehen auch mit Zifferntasten: beim Checkout erst die gebrauchten Darts, dann die Darts

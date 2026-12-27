@@ -6,7 +6,12 @@ import { MODES } from './engine.js';
 import { checkoutOptions } from './checkout.js';
 import * as clips from './clips.js';
 
-export const CALLER_LANGS = { en: 'Englisch', de: 'Deutsch' };
+// arena sind die eigenen Aufnahmen, die anderen beiden die Stimmen des Geräts.
+export const CALLERS = {
+  arena: { label: 'Arena', lang: 'en' },
+  system: { label: 'System Englisch', lang: 'en' },
+  de: { label: 'System Deutsch', lang: 'de' },
+};
 
 const ordinal = (n) => {
   const tens = n % 100;
@@ -122,7 +127,7 @@ export function visitCall(game, state, lang, nameOf = (p) => p.name) {
 /* ---------- Sprachausgabe ---------- */
 
 const synth = globalThis.speechSynthesis;
-const synthSupported = Boolean(synth && globalThis.SpeechSynthesisUtterance);
+export const synthSupported = Boolean(synth && globalThis.SpeechSynthesisUtterance);
 export const callerSupported = synthSupported || clips.supported;
 synth?.getVoices(); // stößt in manchen Browsern erst das Laden der Stimmen an
 
