@@ -170,12 +170,18 @@ dialog { width: min(440px, calc(100vw - 24px)); padding: 22px; border: 0; border
 dialog::backdrop { background: #03120ccc; }
 dialog form { display: grid; gap: 16px; } dialog h2 { font-size: 32px; }
 .pick { min-height: 60px; flex: 1 1 0; background: var(--red); color: #fff; font: 700 30px var(--cond); }
+.names { display: grid; gap: 10px; }
+.names .pick { justify-content: flex-start; gap: 14px; overflow-wrap: anywhere; text-align: left; } .names b { opacity: .7; }
+.coin { justify-self: center; display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%; border: 8px double #17140f; background: var(--cream); color: #17140f; font: 700 72px/1 var(--cond); animation: flip .9s ease-out; }
+.winner { text-align: center; font: 700 34px/1.1 var(--cond); overflow-wrap: anywhere; animation: appear .2s .8s both; }
+@keyframes flip { from { transform: perspective(600px) translateY(-60px) rotateX(1800deg); } to { transform: perspective(600px); } }
+@keyframes appear { from { opacity: 0; } }
 .labelled { flex-wrap: nowrap; align-items: center; } .labelled span { flex: 0 0 120px; }
 .keyboard { display: none; }
 @media (hover: hover) and (pointer: fine) { .keyboard { display: block; } }
 form:has(.chosen) .labelled:not(.chosen) { opacity: .35; }
 #toast { position: fixed; z-index: 5; left: 50%; top: calc(6px + var(--t)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 8px; background: #17140f; color: var(--ink); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #toast.show { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (max-width: 360px) { .tiles { gap: 6px; } .tile { padding: 9px; } .tile strong { font-size: 21px; } .tile span { font-size: 13px; } }
 @media (max-height: 620px) and (max-aspect-ratio: 1/1) { .cricket.pad .hint, .quick, .n3 .meta, .n4 .meta { display: none; } .target { min-height: 40px; } }
