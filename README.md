@@ -47,6 +47,8 @@ Alle Spiele gehen mit 1 bis 4 Spielern.
   Spiel abschalten.
 - **Pause:** Ein laufendes Spiel bleibt gespeichert und lässt sich auf der Startseite fortsetzen.
 - **Tastatur am PC:** Zifferntasten, Enter für OK, Rücktaste zum Löschen, Strg+Z für Rückgängig.
+  Fragen nach Darts und Doppeln gehen auch mit Zifferntasten: beim Checkout erst die gebrauchten Darts, dann die Darts
+  auf Doppel, zum Beispiel 3 und 2. Esc geht zurück.
 
 ## Statistik und Daten
 

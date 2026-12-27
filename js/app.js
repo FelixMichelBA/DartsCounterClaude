@@ -338,8 +338,8 @@ async function submitFinish(rest) {
   const track = db.active.config.trackDoubles;
   const options = checkoutOptions(rest);
   const body = track
-    ? `<p>Wie viele Darts gingen auf ein Doppel, der letzte mitgezählt?</p>${options.map((o) => `<div class="row labelled"><span>Mit ${plural(o.darts, 'Dart', 'Darts')} aus</span>${
-      Array.from({ length: o.maxDoubles }, (_, i) => choice(`${o.darts}:${i + 1}`, i + 1, 'pick')).join('')}</div>`).join('')}`
+    ? `<p>Wie viele Darts gingen auf ein Doppel, der letzte mitgezählt?</p>${options.map((o) => `<div class="row labelled" data-darts="${o.darts}"><span>Mit ${plural(o.darts, 'Dart', 'Darts')} aus</span>${
+      Array.from({ length: o.maxDoubles }, (_, i) => choice(`${o.darts}:${i + 1}`, i + 1, 'pick')).join('')}</div>`).join('')}<p class="hint keyboard">Tastatur: erst die Zahl der Darts, dann die Darts auf Doppel. Esc geht zurück.</p>`
     : `<p>Mit wie vielen Darts?</p><div class="row">${options.map((o) => choice(String(o.darts), o.darts, 'pick')).join('')}</div>`;
   const answer = await ask(`${rest} ausgemacht!`, `${body}<div class="row">${choice('', 'Zurück', 'quiet')}${choice('bust', 'Doch überworfen', 'quiet')}</div>`);
   if (answer === null) return;
@@ -554,6 +554,26 @@ document.addEventListener('keydown', (e) => {
   } else if (/^\d$/.test(e.key) && !e.repeat) {
     if (sum) typeDigit(e.key); else if (mode !== 'cricket' && Number(e.key) <= 3) submitCount(Number(e.key));
   } else if (e.key === 'Backspace' && sum) { e.preventDefault(); ACTIONS.back(); }
+});
+
+// Abfragen mit Zifferntasten beantworten. Beim Checkout zuerst die Darts, dann die Darts auf Doppel.
+dialog.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; } // gehaltenes Enter soll nichts auswählen
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !dialog.querySelector('.pick')) return;
+  const rows = [...dialog.querySelectorAll('[data-darts]')];
+  const chosen = rows.find((row) => row.classList.contains('chosen'));
+  if (e.key === 'Backspace' && chosen) { e.preventDefault(); chosen.classList.remove('chosen'); return; }
+  if (!/^\d$/.test(e.key)) return;
+  e.preventDefault();
+  if (rows.length && !chosen) {
+    const row = rows.find((r) => r.dataset.darts === e.key);
+    const picks = row?.querySelectorAll('.pick') ?? [];
+    if (picks.length === 1) picks[0].click();
+    else if (row) { row.classList.add('chosen'); picks[0].focus(); }
+    return;
+  }
+  const value = chosen ? `${chosen.dataset.darts}:${e.key}` : e.key;
+  [...dialog.querySelectorAll('.pick')].find((b) => b.value === value)?.click();
 });
 
 addEventListener('hashchange', () => {

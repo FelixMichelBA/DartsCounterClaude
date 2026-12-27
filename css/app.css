@@ -171,6 +171,9 @@ dialog::backdrop { background: #03120ccc; }
 dialog form { display: grid; gap: 16px; } dialog h2 { font-size: 32px; }
 .pick { min-height: 60px; flex: 1 1 0; background: var(--red); color: #fff; font: 700 30px var(--cond); }
 .labelled { flex-wrap: nowrap; align-items: center; } .labelled span { flex: 0 0 120px; }
+.keyboard { display: none; }
+@media (hover: hover) and (pointer: fine) { .keyboard { display: block; } }
+form:has(.chosen) .labelled:not(.chosen) { opacity: .35; }
 #toast { position: fixed; z-index: 5; left: 50%; top: calc(6px + var(--t)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 8px; background: #17140f; color: var(--ink); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #toast.show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
