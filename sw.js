@@ -1,6 +1,6 @@
 // Online kommt immer die aktuelle Fassung, ohne (oder mit sehr langsamem) Netz die gespeicherte.
 const CACHE = 'darts-counter';
-const FILES = ['./', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/checkout.js', 'js/store.js', 'js/board.js',
+const FILES = ['./', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/checkout.js', 'js/store.js', 'js/board.js', 'js/caller.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2'];

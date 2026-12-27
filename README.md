@@ -45,6 +45,9 @@ Alle Spiele gehen mit 1 bis 4 Spielern.
 - **Checkout-Vorschläge** erscheinen, sobald der Rest mit drei Darts auszumachen ist.
 - **Checkout-Quote:** Bei Doppel-Chancen fragt die App, wie viele Darts auf ein Doppel gingen. Das lässt sich vor dem
   Spiel abschalten.
+- **Caller:** Sagt „Game on“ und wer zuerst wirft, die geworfenen Punkte, den Rest zum Checkout und wer Leg, Satz oder
+  Spiel gewinnt. Vor dem Spiel gibt es Englisch, Deutsch oder Aus, im Spiel schaltet ihn das Lautsprecher-Symbol oben
+  rechts. Er nutzt die Stimmen des Geräts. Fehlt eine passende Stimme, spricht er die andere Sprache.
 - **Pause:** Ein laufendes Spiel bleibt gespeichert und lässt sich auf der Startseite fortsetzen.
 - **Tastatur am PC:** Zifferntasten, Enter für OK, Rücktaste zum Löschen, Strg+Z für Rückgängig.
   Fragen nach Darts und Doppeln gehen auch mit Zifferntasten: beim Checkout erst die gebrauchten Darts, dann die Darts
@@ -74,6 +77,7 @@ npm test
 | `js/engine.js` | Spielregeln und Statistik |
 | `js/checkout.js` | Checkouts und mögliche Aufnahmen |
 | `js/app.js` | Oberfläche und Eingabe |
+| `js/caller.js` | Texte und Sprachausgabe des Callers |
 | `js/store.js` | Speichern und Sicherung |
 | `sw.js` | Offline-Betrieb; neue Dateien hier eintragen, sonst fehlen sie offline |
 

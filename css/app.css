@@ -38,6 +38,9 @@ input { font: 500 17px Barlow, system-ui, sans-serif; color: var(--ink); }
 
 .bar { display: flex; align-items: center; gap: 14px; padding: calc(8px + var(--t)) calc(12px + var(--r)) 8px calc(12px + var(--l)); }
 .bar .btn { min-height: 44px; padding: 6px 14px; }
+.bar .sound { flex: none; width: 48px; margin-left: auto; padding: 0; }
+.sound svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sound[aria-pressed=false] { color: var(--dim); }
 .bar h1 { font-size: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .row > * { flex: 1 1 auto; }

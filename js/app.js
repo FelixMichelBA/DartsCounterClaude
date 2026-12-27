@@ -5,6 +5,7 @@ import {
 } from './engine.js';
 import { load, save, exportData, importData } from './store.js';
 import { boardSvg } from './board.js';
+import { CALLER_LANGS, callerSupported, spokenLang, startCall, visitCall, speak, silence } from './caller.js';
 
 const db = load();
 const root = document.getElementById('app');
@@ -51,6 +52,29 @@ function ask(title, body) {
 const choice = (value, label, cls = '') => `<button value="${esc(value)}" class="${cls}">${label}</button>`;
 const confirmDialog = async (title, text, yes) => (await ask(title,
   `<p>${text}</p><div class="row">${choice('', 'Abbrechen')}${choice('yes', yes, 'primary')}</div>`)) === 'yes';
+
+/* ---------- Caller ---------- */
+
+const callerLang = () => (db.prefs.caller in CALLER_LANGS ? db.prefs.caller : 'en');
+const callerOn = () => callerSupported && !db.prefs.callerOff;
+
+/** Spricht die Ansage zum aktuellen Stand; build ist startCall oder visitCall. */
+function announce(build, state = replay(db.active)) {
+  if (!callerOn()) return;
+  const lang = spokenLang(callerLang());
+  speak(build(db.active, state, lang, playerName), lang);
+}
+
+function callerChoice() {
+  if (!callerSupported) return '';
+  const chip = (value, label, on) => `<button class="chip" data-a="caller" data-v="${value}" aria-pressed="${on}">${label}</button>`;
+  return `<section><h2>Caller</h2>
+    <p class="hint">Sagt Punkte, Rest zum Checkout und Gewinner an.</p>
+    <div class="chips">${chip('off', 'Aus', !callerOn())}${Object.entries(CALLER_LANGS).map(([lang, label]) => chip(lang, label, callerOn() && lang === callerLang())).join('')}</div></section>`;
+}
+
+const callerToggle = () => (callerSupported ? `<button class="quiet sound" data-a="caller-toggle" aria-pressed="${callerOn()}" aria-label="Caller" title="Caller ${callerOn() ? 'ausschalten' : 'einschalten'}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="${callerOn() ? 'M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13' : 'M16.5 9.5l5 5m0-5l-5 5'}"/></svg></button>` : '');
 
 /* ---------- Ansichten ---------- */
 
@@ -115,6 +139,7 @@ function setupView(kind) {
       ${stepper('legs', 'Legs zum Satzgewinn')}${stepper('sets', 'Sätze zum Sieg')}</section>`}
     ${mode === 'x01' ? `<label class="check"><input type="checkbox" data-change="track" ${setup.trackDoubles ? 'checked' : ''}>
       <span>Checkout-Quote erfassen<small>Fragt bei Doppel-Chancen kurz nach, wie viele Darts auf ein Doppel gingen.</small></span></label>` : ''}
+    ${callerChoice()}
     <button class="primary wide big" data-a="start" ${setup.selected.length ? '' : 'disabled'}>Spiel starten</button>`, 'narrow');
 }
 
@@ -201,7 +226,7 @@ function gameView() {
   const match = game.config.legs > 1 || game.config.sets > 1;
   const sub = MODES[game.mode].training || !match ? '' : ` <small>${game.config.sets > 1 ? `Satz ${state.set}, ` : ''}Leg ${state.leg}</small>`;
   const pad = game.mode === 'cricket' ? cricketPad : game.mode === 'x01' || game.mode === 'highscore' ? sumPad : countPad;
-  return `<div class="game ${game.mode}"><header class="bar"><a class="btn quiet" href="#/">Zurück</a><h1>${gameName(game)}${sub}</h1></header>
+  return `<div class="game ${game.mode}"><header class="bar"><a class="btn quiet" href="#/">Zurück</a><h1>${gameName(game)}${sub}</h1>${callerToggle()}</header>
     ${playerPanels(game, state)}${pad(game, state)}</div>`;
 }
 
@@ -300,6 +325,7 @@ function commit(visit) {
   const state = replay(db.active);
   if (state.finished) db.games.push(db.active);
   persist();
+  announce(visitCall, state);
   if (state.event) {
     toast(`${state.event.type === 'set' ? 'Satz' : 'Leg'} für ${playerName(state.players[state.event.player])}`);
   }
@@ -309,6 +335,7 @@ function commit(visit) {
 function undoLast() {
   if (Object.values(hits).some(Boolean)) { hits = {}; render(); return; }
   if (!db.active?.visits.length) return;
+  silence();
   input = '';
   db.games = db.games.filter((g) => g.id !== db.active.id);
   db.active = undo(db.active);
@@ -391,6 +418,7 @@ function startGame(mode, players, config) {
   input = ''; hits = {};
   db.active = createGame(mode, players, config);
   persist();
+  announce(startCall);
   navigator.storage?.persist?.().catch(() => {});
   if (location.hash === '#/spiel') render(); else location.hash = '#/spiel';
 }
@@ -415,6 +443,22 @@ const ACTIONS = {
     startGame(mode, [...players.slice(1), players[0]], config); // Anwurf wechselt
   },
   done: () => { db.active = null; persist(); location.hash = '#/'; },
+  caller(v) {
+    db.prefs.callerOff = v === 'off';
+    if (v !== 'off') db.prefs.caller = v;
+    persist();
+    render();
+    if (v === 'off') { silence(); return; }
+    const lang = spokenLang(v);
+    if (lang !== v) toast(`Auf diesem Gerät fehlt eine Stimme für ${CALLER_LANGS[v]}. Der Caller spricht ${CALLER_LANGS[lang]}.`);
+    speak(['Game on!'], lang); // Hörprobe
+  },
+  'caller-toggle'() {
+    db.prefs.callerOff = callerOn();
+    if (db.prefs.callerOff) silence();
+    persist();
+    render();
+  },
   async discard() {
     if (await confirmDialog('Spiel verwerfen?', 'Das laufende Spiel wird gelöscht und zählt nicht für die Statistik.', 'Verwerfen')) {
       db.active = null; persist(); render();
