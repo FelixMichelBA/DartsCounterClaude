@@ -83,3 +83,10 @@ def join(*p):
     out=[]
     for q in p: out.append(np.zeros(int(q*SR)) if isinstance(q,(int,float)) else q)
     return np.concatenate(out)
+def tight(y,start=False,end=False,floor=.1):
+    """Schneidet leise Ränder ab, damit zwei Teile ohne Pause aneinanderpassen."""
+    n=120; e=np.sqrt([np.mean(y[i:i+n]**2) for i in range(0,len(y)-n,n)]); on=np.flatnonzero(e>floor*e.max())
+    y=y[on[0]*n if start else 0:(on[-1]+1)*n if end else len(y)].copy(); f=np.linspace(0,1,n)
+    if start: y[:n]*=f
+    if end: y[-n:]*=f[::-1]
+    return y

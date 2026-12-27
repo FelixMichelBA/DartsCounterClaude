@@ -25,22 +25,23 @@ def name_ph(n):
     p=raw_de(n)
     for a,b in(('ʁ','ɹ'),('ɾ','ɹ'),('r','ɹ'),('ɑ','a'),('pf','f'),('ɐ̯','ə'),('ɐ','ə'),('ç','ʃ'),('x','k'),('øː','ɜː'),('ø','ɜː'),('œ','ɜː'),('yː','uː'),('y','uː'),('ʏ','ʊ'),('oː','əʊ'),('eː','eɪ'),('ɔø','ɔɪ'),('\u0361',''),('ʔ','')): p=p.replace(a,b)
     return p.strip()
+HUNDRED='hˈʌndɹɪdənd'  # „hundred and“ gebunden, sonst macht die Stimme davor eine Pause
 def score(n):
     if n==0: return shape(say('No score.'),1.0,1.0,effort=.5,rasp=.15)
     if n==4: return shape(say('Four!',.85),1.05,1.1,effort=.55,rasp=.15)
     if n<100:
         x=n/100; return shape(say(words(n).capitalize()+'!'),1.05+.12*x,1.0,arc=.6*x,effort=.55,rasp=.15)
     if n==100: return shape(say('One hundred!'),1.25,1.08,arc=1.5,fall=1.5,effort=.8,rasp=.2)
-    hot=(n-100)/80; h=.95 if n==180 else .5 if n>=170 else .3 if n>=140 else .1
-    return join(shape(say('One hundred and'),1.2+.12*hot,1.02+.1*hot,hold=.15*hot or None,effort=.75+.25*hot,rasp=.2+.05*hot),.02,
-        shape(say(words(n-100)+'!'),1.25+.25*hot,1.05,hold=h,arc=1+hot,fall=1.5+1.5*hot,effort=.8+.2*hot,rasp=.2+.1*hot))
+    hot=(n-100)/80; h=.45 if n==180 else .2 if n>=170 else .08 if n>=140 else None
+    return join(tight(shape(say('wˈɒn '+HUNDRED,phonemes=True),1.2+.12*hot,1.0,effort=.75+.25*hot,rasp=.2+.05*hot),end=True,floor=.2),.01,
+        tight(shape(say(words(n-100)+'!'),1.25+.25*hot,1.0,hold=h,arc=1+hot,fall=1.5+1.5*hot,effort=.8+.2*hot,rasp=.2+.1*hot),start=True))
 win=dict(pitch=1.25,stretch=1.0,hold=.2,arc=1,effort=.8,rasp=.2)
 calm=dict(pitch=1.08,stretch=.97,effort=.55,rasp=.15)
 def job(k):
     t,_,v=k.partition(':')
     if t=='s': return score(int(v))
     if t=='r':
-        p=ph(f'you require {words(int(v))}.')
+        p=ph(f'you require {words(int(v))}.').replace('hˈʌndɹɪd and',HUNDRED)
         if 13<=int(v)%100<=19:  # -teen deutlich betonen, sonst klingt 118 wie 180
             i=p.rindex('t',0,p.rindex('iːn')); p=p[:i]+'tˈiːːn.' if 'ˈt' not in p[i-1:i+1] else p[:i]+'tiːːn.'
         return shape(say(p,.92,phonemes=True),**calm)
